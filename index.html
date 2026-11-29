@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rocket Frame</title>
+<meta name="description" content="Каркасный дом по шагам прямо в браузере: обвязка, стены с окнами и дверями, обшивка, крыша и список материалов.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Замысел: лист разметки плотника. Дом стоит на сетке шага стоек, как на расчерченной площадке; всё вокруг него
+   тихое и холодное, чтобы тёплое дерево в 3D было единственным цветным пятном. Числа и номера шагов —
+   моноширинным шрифтом, как размеры на чертеже. Акцент — синий, цвет разметочного шнура. */
+:root {
+  --sheet: #e6ebf1;      /* лист под домом */
+  --grid: #c2ccd9;       /* сетка шага стоек */
+  --paper: #fbfcfd;      /* панель с полями */
+  --well: #f0f3f7;       /* поля ввода, плашки итога */
+  --ink: #14202d;
+  --muted: #5a6979;
+  --line: #d3dae3;
+  --accent: #1a5fd0;
+  --accent-ink: #ffffff;
+  --edge: #5d4a2c;       /* обводка досок в 3D */
+  --warn: #a85f00;
+  --ok: #1f8a4c;
+  --err: #c22f2a;
+  --font: "Golos Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sheet: #10151c; --grid: #25303f; --paper: #161c25; --well: #1e2632; --ink: #e6ecf4; --muted: #94a2b4;
+    --line: #2a3443; --accent: #6aa5ff; --accent-ink: #0a121e; --edge: #2e2414; --warn: #f0a440; --err: #ff7069; --ok: #2fa866;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sheet: #10151c; --grid: #25303f; --paper: #161c25; --well: #1e2632; --ink: #e6ecf4; --muted: #94a2b4;
+  --line: #2a3443; --accent: #6aa5ff; --accent-ink: #0a121e; --edge: #2e2414; --warn: #f0a440; --err: #ff7069; --ok: #2fa866;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+
+.bar { min-width: 0; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; white-space: nowrap; }
+.brand b { font: 600 16px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.brand span { color: var(--muted); font-size: 13px; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--paper); cursor: pointer; white-space: nowrap; transition: border-color .12s, background .12s; }
+.narrow { display: none; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.ghost { background: transparent; }
+.btn.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.work { min-height: 0; display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); grid-template-areas: "panel stage"; }
+.stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; background: var(--sheet); overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.hud { position: absolute; left: 12px; right: 190px; top: 12px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.views { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+.chip { min-height: 32px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); cursor: pointer;
+  font-size: 13px; color: var(--muted); }
+.chip.on { color: var(--ink); border-color: var(--ink); }
+.chip.on::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.magnet { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); margin: 0; padding: 5px 12px; border-radius: 999px; background: var(--ok);
+  color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.chip:disabled { cursor: default; opacity: .6; }
+.out.trim p { margin: 0 0 8px; }
+.tip { position: absolute; left: 12px; bottom: 10px; right: 12px; margin: 0; color: var(--muted); font-size: 12px; pointer-events: none; }
+
+.panel { grid-area: panel; min-height: 0; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--paper); }
+.steps { display: flex; gap: 4px; padding: 10px 12px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+.step { flex: none; display: grid; gap: 1px; justify-items: start; padding: 6px 10px; min-width: 62px; border: 1px solid transparent; border-radius: 8px;
+  background: none; cursor: pointer; text-align: left; }
+.step .n { font: 600 12px/1.2 var(--mono); color: var(--muted); }
+.step .t { font-size: 13px; font-weight: 500; white-space: nowrap; }
+.step:hover { border-color: var(--line); }
+.step.on { background: var(--ink); color: var(--paper); }
+.step.on .n { color: inherit; opacity: .65; }
+.step.bad .n::after { content: " ●"; color: var(--err); }
+
+.alerts { display: grid; gap: 8px; padding: 0 16px; }
+.alerts:not(:empty) { padding-top: 12px; }
+.alert { margin: 0; padding: 9px 12px; border-radius: 8px; border-left: 3px solid var(--warn); background: var(--well); font-size: 14px; }
+.alert.err { border-left-color: var(--err); }
+
+.form { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+.form > * { flex: none; }
+h2 { margin: 0 0 2px; font-size: 19px; font-weight: 700; text-wrap: balance; }
+h2 .n { font: 600 14px/1 var(--mono); color: var(--accent); margin-right: 4px; }
+h3 { margin: 10px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.field { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.field > label { font-size: 13px; color: var(--muted); }
+input[type="number"], select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
+input[type="number"] { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+input:disabled { opacity: .45; }
+input:hover, select:hover { border-color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; align-items: center; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.th { font-size: 12px; color: var(--muted); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: end; }
+.row.between { justify-content: space-between; align-items: center; }
+.row .field { flex: 1 1 180px; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); max-width: 62ch; }
+.check { display: flex; align-items: center; gap: 9px; min-height: 36px; font-weight: 600; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+details[open] { display: grid; gap: 10px; }
+summary { cursor: pointer; font-weight: 500; }
+
+.out { padding: 11px 13px; border-radius: 8px; background: var(--well); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.out.small { font-size: 13px; color: var(--muted); }
+.out b { font-weight: 600; }
+.warn { color: var(--warn); }
+.err { color: var(--err); }
+.empty { margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
+
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { min-height: 38px; padding: 6px 8px; border: 0; border-right: 1px solid var(--line); background: none; cursor: pointer; font-weight: 500; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--ink); color: var(--paper); }
+.seg button.bad::after { content: " ●"; color: var(--err); }
+.seg.small { display: inline-grid; }
+.seg.small button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+
+.openings { display: grid; gap: 10px; }
+.opening { display: grid; gap: 10px; padding: 10px 12px 12px; border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; }
+.opening.on { border-color: var(--accent); border-left-color: var(--accent); }
+.ophead { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.ophead select { width: auto; min-width: 110px; }
+.opname { border: 0; background: none; padding: 4px 0; cursor: pointer; font-weight: 600; }
+.opname .n { font-family: var(--mono); color: var(--accent); }
+.opening .field > label { font-size: 12px; }
+
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th, .tbl td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { font-weight: 600; color: var(--muted); white-space: nowrap; background: var(--well); }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl .numc { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl .strong { font-weight: 600; }
+.tbl .sec td { font: 600 12px/1.4 var(--mono); letter-spacing: .08em; color: var(--accent); background: var(--well); }
+.tbl .grp td { font-weight: 600; }
+
+.menu { position: fixed; z-index: 6; display: grid; gap: 2px; width: min(300px, calc(100vw - 16px)); padding: 6px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+.menu[hidden] { display: none; }
+.menu button { display: grid; gap: 1px; padding: 9px 10px; border: 0; border-radius: 7px; background: none; text-align: left; cursor: pointer; }
+.menu button:hover { background: var(--well); }
+.menu button span { font-size: 13px; color: var(--muted); }
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 12px); max-width: min(92vw, 560px); padding: 10px 16px; border-radius: 10px;
+  background: var(--ink); color: var(--paper); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 5; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 560px) {
+  .wide { display: none; }
+  .narrow { display: inline; }
+  .bar .btn { padding: 6px 10px; }
+}
+@media (max-width: 860px) {
+  .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: 42% minmax(0, 1fr); grid-template-areas: "stage" "panel"; }
+  .panel { border-right: 0; border-top: 1px solid var(--line); }
+  .bar { padding: 8px 12px; gap: 8px; }
+  .brand span { display: none; }
+  .actions { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .tip { display: none; }
+  .hud { right: 0; left: 0; top: 8px; padding: 0 10px; }
+  .hud #layers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
+  .hud .chip { flex: none; }
+  .views { top: auto; bottom: 10px; right: 10px; }
+  .magnet { left: 10px; bottom: 12px; transform: none; max-width: calc(100% - 200px); overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 420px) {
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form { padding: 14px 16px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><b>Rocket Frame</b><span>каркасный дом по шагам</span></div>
+    <div class="actions">
+      <button type="button" class="btn" id="btnNew" aria-haspopup="menu" aria-expanded="false"><span class="wide">Начать заново</span><span class="narrow">Заново</span></button>
+      <label class="btn" for="fileOpen">Открыть<span class="wide">&nbsp;проект</span></label>
+      <input type="file" id="fileOpen" accept=".json,application/json">
+      <button type="button" class="btn" id="btnSave">Сохранить<span class="wide">&nbsp;проект</span></button>
+      <button type="button" class="btn primary" id="btnGlb" title="3D-модель для Blender и других программ: каждая доска — отдельный объект"><span class="wide">Скачать 3D (.glb)</span><span class="narrow">3D .glb</span></button>
+      <button type="button" class="btn" id="btnObj" title="Та же модель в формате OBJ">.obj</button>
+    </div>
+  </header>
+  <main class="work">
+    <section class="stage" aria-label="Дом в 3D">
+      <canvas id="view"></canvas>
+      <div class="hud">
+        <div id="layers" class="row" role="group" aria-label="Что показывать"></div>
+      </div>
+      <div class="views">
+        <button type="button" class="chip" id="btnFit" title="Показать дом целиком">Целиком</button>
+        <button type="button" class="chip" id="btnTop" title="Вид сверху: план дома">Сверху</button>
+      </div>
+      <p class="magnet" id="magnet" role="status" hidden></p>
+      <p class="tip">Крутите дом пальцем или мышью, колесо и щипок — ближе и дальше. Сетка под домом — шаг стоек.</p>
+    </section>
+    <section class="panel" aria-label="Шаги">
+      <nav class="steps" id="steps" aria-label="Шаги постройки"></nav>
+      <div class="alerts" id="alerts" aria-live="polite"></div>
+      <div class="form" id="form"></div>
+    </section>
+  </main>
+</div>
+<div class="menu" id="newMenu" role="menu" aria-label="Начать заново" hidden>
+  <button type="button" role="menuitem" id="newEmpty"><b>С нуля</b><span>пустой дом: одна обвязка, без окон, обшивки и крыши</span></button>
+  <button type="button" role="menuitem" id="newExample"><b>Дом-пример</b><span>с окнами, дверью, крышей и перегородкой</span></button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

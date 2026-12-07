@@ -46,13 +46,58 @@
 html, body { height: 100%; margin: 0; }
 body { background: var(--paper); color: var(--ink); font: 15px/1.45 var(--font); -webkit-text-size-adjust: 100%; }
 button, input, select { font: inherit; color: inherit; }
-.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
 
-.bar { min-width: 0; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; white-space: nowrap; }
+/* шапка: слева название и под ним переключатели языка и единиц, справа кнопки — одинаково на любом языке и при любой ширине */
+.bar { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "brand actions" "prefs actions"; align-items: center;
+  gap: 8px 20px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.brand { grid-area: brand; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
 .brand b { font: 600 16px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .brand span { color: var(--muted); font-size: 13px; }
-.actions { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.actions { grid-area: actions; align-self: start; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.prefs { grid-area: prefs; justify-self: start; display: flex; gap: 8px; align-items: center; }
+.prefs .seg.small button { min-height: 30px; padding: 3px 9px; font: 600 12px/1 var(--mono); letter-spacing: .04em; }
+/* полоска под шапкой, видна всегда: программа — помощник, а не проект дома. «Подробнее» открывает полный текст */
+.legal { margin: 0; padding: 6px 16px 6px 13px; border-left: 3px solid var(--warn);
+  border-bottom: 1px solid var(--line); background: var(--well); color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.legal b { color: var(--ink); font-weight: 600; }
+.legal .short { display: none; }
+.legal .more { margin: -6px 0 -6px 2px; padding: 6px 4px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 500;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.legal .more:hover { text-decoration-thickness: 2px; }
+.legaldlg { width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px 22px 18px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgb(0 0 0 / .28); overflow-y: auto; }
+.legaldlg::backdrop { background: rgb(10 16 24 / .5); }
+.legaldlg h2 { margin: 0 0 12px; }
+.legaldlg p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+.legaldlg h3 { margin: 16px 0 6px; }
+.legaldlg form { display: flex; justify-content: flex-end; margin: 16px 0 0; }
+.legaldlg .btn { min-width: 110px; }
+/* подсказка к полю: значок «?» у подписи и карточка со схемой поверх страницы */
+.field > label { display: flex; align-items: center; gap: 6px; }
+.q { flex: none; width: 17px; height: 17px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--muted);
+  font: 600 11px/1 var(--mono); cursor: help; }
+.q:hover, .q:focus-visible { border-color: var(--accent); color: var(--accent); }
+.help { position: fixed; z-index: 8; width: min(280px, calc(100vw - 16px)); padding: 10px 12px 11px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); color: var(--ink); box-shadow: 0 10px 30px rgba(20, 30, 50, .22); pointer-events: none; }
+.help[hidden] { display: none; }
+.help .pic { margin: 0 0 8px; border-radius: 6px; background: var(--sheet); }
+.help svg { display: block; width: 100%; height: auto; }
+.help p { margin: 0; font-size: 13px; line-height: 1.45; }
+.help svg .w { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+.help svg .wa { fill: var(--accent); fill-opacity: .28; stroke: var(--accent); stroke-width: 1.4; }
+.help svg .sh { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+.help svg .o { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.help svg .fa { fill: var(--accent); fill-opacity: .22; stroke: var(--accent); stroke-width: 1; }
+.help svg .l { stroke: var(--ink); stroke-width: 1; fill: none; }
+.help svg .m { stroke: var(--muted); stroke-width: .8; fill: none; }
+.help svg .d { stroke: var(--muted); stroke-width: .8; stroke-dasharray: 3 3; fill: none; }
+.help svg .a { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.help svg .a.b { stroke-width: 2.6; }
+.help svg text.t { font: 500 11px/1 var(--mono); fill: var(--muted); stroke: none; text-anchor: middle; }
+.help svg text.ta { fill: var(--accent); font-weight: 600; }
+.help svg text.tl { text-anchor: start; }
+.help svg text.big { font-size: 20px; fill: var(--ink); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line);
   border-radius: 8px; background: var(--paper); cursor: pointer; white-space: nowrap; transition: border-color .12s, background .12s; }
@@ -104,8 +149,8 @@ h2 .n { font: 600 14px/1 var(--mono); color: var(--accent); margin-right: 4px; }
 h3 { margin: 10px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .field { display: grid; gap: 4px; min-width: 0; align-content: start; }
 .field > label { font-size: 13px; color: var(--muted); }
-input[type="number"], select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
-input[type="number"] { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+input[type="number"], input.ftin, select { width: 100%; min-height: 38px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
+input[type="number"], input.ftin { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
 input:disabled { opacity: .45; }
 input:hover, select:hover { border-color: var(--muted); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
@@ -116,6 +161,16 @@ input:hover, select:hover { border-color: var(--muted); }
 .row.between { justify-content: space-between; align-items: center; }
 .row .field { flex: 1 1 180px; }
 .hint { margin: 0; font-size: 13px; color: var(--muted); max-width: 62ch; }
+.fig { max-width: 340px; }
+.fig svg { display: block; width: 100%; height: auto; }
+.fig .fs { fill: var(--well); stroke: currentColor; stroke-width: 1; }
+.fig .fa { stroke: currentColor; stroke-width: .6; stroke-dasharray: 4 3; opacity: .55; fill: none; }
+.fig line.fd, .fig line.fm { stroke-width: 1; fill: none; }
+.fig .fd { stroke: var(--accent, #1d5fd1); }
+.fig .fm { stroke: var(--muted, #6b7280); }
+.fig text.ft { font-size: 10.5px; text-anchor: middle; stroke: none; }
+.fig text.fd { fill: var(--accent, #1d5fd1); }
+.fig text.fm { fill: var(--muted, #6b7280); }
 .check { display: flex; align-items: center; gap: 9px; min-height: 36px; font-weight: 600; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
@@ -167,11 +222,23 @@ summary { cursor: pointer; font-weight: 500; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 560px) {
+  .prefs { gap: 5px; }
+  .prefs .seg.small button { min-height: 28px; padding: 3px 6px; font-size: 11px; }
+  .brand b { font-size: 14px; }
   .wide { display: none; }
   .narrow { display: inline; }
   .bar .btn { padding: 6px 10px; }
+  .legal { padding: 5px 12px 5px 9px; font-size: 12px; }
+  .legal .long { display: none; }
+  .legal .short { display: inline; }
+  .legaldlg { padding: 16px 16px 14px; }
+  .legaldlg p { font-size: 13.5px; line-height: 1.45; }
 }
+@media (max-width: 1280px) { .brand span { display: none; } }
 @media (max-width: 860px) {
+  .bar { display: flex; flex-wrap: wrap; }
+  .brand { margin-right: auto; }
+  .actions { justify-content: flex-start; }
   .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: 42% minmax(0, 1fr); grid-template-areas: "stage" "panel"; }
   .panel { border-right: 0; border-top: 1px solid var(--line); }
   .bar { padding: 8px 12px; gap: 8px; }
@@ -195,15 +262,18 @@ summary { cursor: pointer; font-weight: 500; }
 <div class="app">
   <header class="bar">
     <div class="brand"><b>Rocket Frame</b><span>каркасный дом по шагам</span></div>
+    <div class="prefs" id="prefs"></div>
     <div class="actions">
       <button type="button" class="btn" id="btnNew" aria-haspopup="menu" aria-expanded="false"><span class="wide">Начать заново</span><span class="narrow">Заново</span></button>
-      <label class="btn" for="fileOpen">Открыть<span class="wide">&nbsp;проект</span></label>
+      <label class="btn" for="fileOpen"><span class="wide">Открыть проект</span><span class="narrow">Открыть</span></label>
       <input type="file" id="fileOpen" accept=".json,application/json">
-      <button type="button" class="btn" id="btnSave">Сохранить<span class="wide">&nbsp;проект</span></button>
+      <button type="button" class="btn" id="btnSave"><span class="wide">Сохранить проект</span><span class="narrow">Сохранить</span></button>
       <button type="button" class="btn primary" id="btnGlb" title="3D-модель для Blender и других программ: каждая доска — отдельный объект"><span class="wide">Скачать 3D (.glb)</span><span class="narrow">3D .glb</span></button>
       <button type="button" class="btn" id="btnObj" title="Та же модель в формате OBJ">.obj</button>
+      <button type="button" class="btn" id="btnPdf" title="Чертежи для стройки одним файлом PDF: план и стены с размерами, готово к печати на A4"><span class="wide">Чертежи (PDF)</span><span class="narrow">PDF</span></button>
     </div>
   </header>
+  <p class="legal" id="legal"><span><span class="long" id="legalLong"></span><span class="short" id="legalShort"></span></span> <button type="button" class="more" id="legalMore" aria-haspopup="dialog"></button></p>
   <main class="work">
     <section class="stage" aria-label="Дом в 3D">
       <canvas id="view"></canvas>
@@ -229,6 +299,86 @@ summary { cursor: pointer; font-weight: 500; }
   <button type="button" role="menuitem" id="newExample"><b>Дом-пример</b><span>с окнами, дверью, крышей и перегородкой</span></button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="legaldlg" id="legalDlg" aria-labelledby="legalTitle">
+  <h2 id="legalTitle"></h2>
+  <div id="legalBody"></div>
+  <form method="dialog"><button class="btn primary" id="legalOk"></button></form>
+</dialog>
 <script src="app.js"></script>
+<script>
+/* Отказ от ответственности: полоска под шапкой и окно с полным текстом. Тексты свои, на трёх языках; язык берётся
+   из <html lang>, который выставляет приложение, и подхватывается при каждом переключении. Те же три абзаца
+   стоят на титульном листе PDF (pdf.js) — при правке менять в обоих местах. Абзац «Лицензия» повторяет файл LICENSE.md:
+   бесплатно для частных лиц, фирмам и для коммерческой работы нужно разрешение автора. */
+(function () {
+  var T = {
+    ru: {
+      lead: "Rocket Frame — бесплатный помощник, а не проект дома.",
+      rest: "Перед стройкой покажите размеры специалисту.",
+      short: "Помощник, а не проект дома: перед стройкой покажите размеры специалисту.",
+      more: "Подробнее",
+      title: "Отказ от ответственности",
+      ok: "Понятно",
+      lic: "Лицензия",
+      licText: "Rocket Frame бесплатен для частных лиц: для себя, не для заработка. Фирмам и для любой коммерческой работы нужно заранее получить письменное разрешение автора.",
+      text: [
+        "Rocket Frame — бесплатный инструмент. Он строит каркас по размерам, которые вы вводите сами, и не проверяет его на прочность. Сечения балок, стропил и перемычек — прикидка: нагрузки от снега и ветра, фундамент, грунт, местные нормы и разрешения в расчёт не входят.",
+        "Чертежи и список материалов не заменяют проектную документацию. Перед строительством покажите их инженеру-конструктору или опытному строителю и сверьте с нормами вашего региона. Размеры перед распилом сверяйте по месту.",
+        "Программа предоставляется «как есть», без гарантий. Автор не отвечает за ущерб от её использования в пределах, разрешённых законом. Решение строить по этим чертежам вы принимаете сами."
+      ]
+    },
+    en: {
+      lead: "Rocket Frame is a free helper, not a building design.",
+      rest: "Have a professional check the dimensions before you build.",
+      short: "A helper, not a building design: have a professional check the dimensions before you build.",
+      more: "Details",
+      title: "Disclaimer",
+      ok: "Got it",
+      lic: "License",
+      licText: "Rocket Frame is free for private individuals, for their own non-commercial use. Companies and any commercial use need the author\u2019s prior written permission.",
+      text: [
+        "Rocket Frame is a free tool. It generates a frame from the dimensions you enter yourself and does not check it for strength. Joist, rafter and header sizes are rough estimates: snow and wind loads, the foundation, soil, local building codes and permits are not taken into account.",
+        "The drawings and the material list do not replace engineered construction documents. Before you build, have them reviewed by a structural engineer or an experienced builder and checked against the codes in your area. Verify dimensions on site before cutting.",
+        "The software is provided \u201Cas is\u201D, without warranty of any kind. To the extent permitted by law, the author is not liable for any damage arising from its use. The decision to build from these drawings is yours."
+      ]
+    },
+    de: {
+      lead: "Rocket Frame ist ein kostenloses Hilfsmittel, kein Bauplan.",
+      rest: "Vor dem Bauen die Maße fachkundig prüfen lassen.",
+      short: "Hilfsmittel, kein Bauplan: Maße vor dem Bauen fachkundig prüfen lassen.",
+      more: "Mehr dazu",
+      title: "Haftungsausschluss",
+      ok: "Verstanden",
+      lic: "Lizenz",
+      licText: "Rocket Frame ist für Privatpersonen kostenlos, für eigene, nicht gewerbliche Zwecke. Unternehmen und jede gewerbliche Nutzung brauchen vorher die schriftliche Erlaubnis des Autors.",
+      text: [
+        "Rocket Frame ist ein kostenloses Werkzeug. Es erzeugt den Holzrahmen aus den Maßen, die Sie selbst eingeben, und prüft ihn nicht auf Tragfähigkeit. Die Querschnitte von Balken, Sparren und Stürzen sind Schätzwerte: Schnee- und Windlasten, Fundament, Baugrund, örtliche Bauvorschriften und Genehmigungen sind nicht berücksichtigt.",
+        "Die Zeichnungen und die Materialliste ersetzen weder eine Bauplanung noch einen Standsicherheitsnachweis. Lassen Sie sie vor dem Bauen von einem Tragwerksplaner (Statiker) oder einem erfahrenen Zimmerer prüfen und mit den Vorschriften Ihrer Region abgleichen. Maße vor dem Zuschnitt vor Ort prüfen.",
+        "Die Software wird unentgeltlich und ohne Gewähr bereitgestellt, so wie sie ist. Der Autor haftet nur bei Vorsatz und grober Fahrlässigkeit. Ob Sie nach diesen Zeichnungen bauen, entscheiden Sie selbst."
+      ]
+    }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var dlg = $("legalDlg");
+  function el(tag, text) { var n = document.createElement(tag); n.textContent = text; return n; }
+  function paint() {
+    var lang = document.documentElement.lang, t = T[lang] || T.en;
+    // приложение при каждой перерисовке проходит по тексту страницы своим переводчиком, поэтому текст ставится заново каждый раз
+    $("legalLong").replaceChildren(el("b", t.lead), document.createTextNode(" " + t.rest));
+    $("legalShort").textContent = t.short;
+    $("legalMore").textContent = t.more;
+    $("legalTitle").textContent = t.title;
+    $("legalOk").textContent = t.ok;
+    $("legalBody").replaceChildren.apply($("legalBody"), t.text.map(function (p) { return el("p", p); }).concat([el("h3", t.lic), el("p", t.licText)]));
+  }
+  paint();
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  $("legalMore").addEventListener("click", function () {
+    paint();
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  });
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+})();
+</script>
 </body>
 </html>

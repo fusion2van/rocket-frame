@@ -227,7 +227,7 @@ summary { cursor: pointer; font-weight: 500; }
   .brand b { font-size: 14px; }
   .wide { display: none; }
   .narrow { display: inline; }
-  .bar .btn { padding: 6px 10px; }
+  .bar .btn { padding: 6px 4px; }
   .legal { padding: 5px 12px 5px 9px; font-size: 12px; }
   .legal .long { display: none; }
   .legal .short { display: inline; }
@@ -243,7 +243,10 @@ summary { cursor: pointer; font-weight: 500; }
   .panel { border-right: 0; border-top: 1px solid var(--line); }
   .bar { padding: 8px 12px; gap: 8px; }
   .brand span { display: none; }
-  .actions { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  /* узкий экран: шесть кнопок шапки — в два ряда по три, все видны сразу, без прокрутки вбок.
+     Верхний ряд — проект (заново, открыть, сохранить), нижний — что скачать (3D .glb, .obj, чертежи PDF) */
+  .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .bar .btn { min-width: 0; }
   .tip { display: none; }
   .hud { right: 0; left: 0; top: 8px; padding: 0 10px; }
   .hud #layers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
